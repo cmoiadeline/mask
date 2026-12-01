@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script>/* freshness guard: if this page is an old cached copy, jump to the current one */(function(){var V='2026-12-01-d';try{fetch('version.json?'+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&j.v!==V){var u=new URL(location.href);if(u.searchParams.get('v')!==j.v){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})}catch(e){}})();</script>
+<script>/* freshness guard: if this page is an old cached copy, jump to the current one */(function(){var V='2026-12-01-e';try{fetch('version.json?'+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&j.v!==V){var u=new URL(location.href);if(u.searchParams.get('v')!==j.v){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})}catch(e){}})();</script>
 <title>Same Mask, Three Truths · 同一张脸谱，三种真相</title>
 <style>
 /* ---------- palette: every colour is taken from the film ---------- */
@@ -240,7 +240,7 @@ body.sheet-open{overflow:hidden}
   <!-- 开场 -->
   <section id="open" data-zone="open">
     <h1><span lang="en">Same Mask,<br>Three Truths</span><span lang="zh">同一张脸谱，<br>三种真相</span></h1>
-    <p style="margin-top:26px"><button class="watch" id="watch" type="button"><span lang="en">▶ Watch the opening film</span><span lang="zh">▶ 观看开场影片</span></button></p>
+    <p id="watchrow" style="margin-top:26px" hidden><button class="watch" id="watch" type="button"><span lang="en">▶ Watch the opening film</span><span lang="zh">▶ 观看开场影片</span></button></p>
     
   </section>
 
@@ -433,7 +433,7 @@ body.sheet-open{overflow:hidden}
   vid.addEventListener('error',function(){skip.classList.add('on')});
   // autoplay the film muted; if the browser will not start it, never trap the visitor behind a dead player
   var started=false;
-  var giveUp=setTimeout(function(){if(!started&&!intro.classList.contains('gone'))closeIntro()},4500);
+  var giveUp=setTimeout(function(){if(!started&&!intro.classList.contains('gone')){closeIntro();d.getElementById('watchrow').hidden=false}},4500);
   function tryPlay(){var p=vid.play();if(p&&p.catch)p.catch(function(){})}
   vid.addEventListener('playing',function(){started=true;clearTimeout(giveUp)});
   vid.addEventListener('canplay',tryPlay,{once:true});
