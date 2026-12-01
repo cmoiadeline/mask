@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Same Mask, Three Truths · 网站架子 v3</title>
+<title>Same Mask, Three Truths · 同一张脸谱，三种真相</title>
 <style>
 /* ---------- palette: every colour is taken from the film ---------- */
 :root{
@@ -138,6 +138,8 @@ html[lang="zh"] #souvenir{font-size:20px}
 #intro #snd.on .slash{display:none}
 #intro #bigplay{display:none;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 26px!important;font-size:18px!important}
 body.intro-open{overflow:hidden}
+.watch{all:unset;cursor:pointer;display:inline-block;font:16px/1 var(--type);padding:14px 20px;border:1.5px solid currentColor;border-radius:99px}
+.watch:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .replay{all:unset;cursor:pointer;font:14px var(--type);text-decoration:underline;opacity:.7}
 .replay:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 
@@ -206,9 +208,9 @@ body.sheet-open{overflow:hidden}
 }
 </style>
 </head>
-<body data-zone="open" class="intro-open">
-<div id="intro" role="dialog" aria-label="Opening film">
-  <video id="introvid" muted playsinline autoplay preload="auto" poster="poster.jpg" src="film.mp4"></video>
+<body data-zone="open">
+<div id="intro" class="gone" role="dialog" aria-label="Opening film">
+  <video id="introvid" playsinline preload="none" poster="poster.jpg" src="film.mp4"></video>
   <button id="skip" type="button">Skip / 跳过</button>
   <button id="snd" type="button" aria-label="Sound on or off">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="slash" d="M17 9l5 6M22 9l-5 6"/></svg>
@@ -235,6 +237,7 @@ body.sheet-open{overflow:hidden}
   <!-- 开场 -->
   <section id="open" data-zone="open">
     <h1><span lang="en">Same Mask,<br>Three Truths</span><span lang="zh">同一张脸谱，<br>三种真相</span></h1>
+    <p style="margin-top:26px"><button class="watch" id="watch" type="button"><span lang="en">▶ Watch the opening film</span><span lang="zh">▶ 观看开场影片</span></button></p>
     
   </section>
 
@@ -412,8 +415,8 @@ body.sheet-open{overflow:hidden}
   var intro=d.getElementById('intro'), vid=d.getElementById('introvid'),
       skip=d.getElementById('skip'), snd=d.getElementById('snd'), big=d.getElementById('bigplay');
   var SKIP_AT=15; // seconds: the map scene (about 10 s to 20 s) has run for five seconds by then
-  function closeIntro(){intro.classList.add('gone');d.body.classList.remove('intro-open');window.scrollTo(0,0);try{vid.pause()}catch(e){}}
-  function openIntro(){intro.classList.remove('gone');d.body.classList.add('intro-open');skip.classList.remove('on');vid.currentTime=0;vid.muted=true;snd.classList.remove('on');
+  function closeIntro(){intro.classList.add('gone');d.body.classList.remove('intro-open');try{vid.pause()}catch(e){}}
+  function openIntro(){intro.classList.remove('gone');d.body.classList.add('intro-open');skip.classList.add('on');try{vid.currentTime=0}catch(e){}vid.muted=false;snd.classList.add('on');
     var p=vid.play();if(p&&p.catch)p.catch(function(){big.style.display='block'});armFallback();}
   vid.addEventListener('timeupdate',function(){if(vid.currentTime>=SKIP_AT)skip.classList.add('on')});
   vid.addEventListener('ended',closeIntro);
@@ -424,8 +427,7 @@ body.sheet-open{overflow:hidden}
   // safety: if the film has not started after 6 s (slow network, autoplay blocked) let people in
   var fb;function armFallback(){clearTimeout(fb);fb=setTimeout(function(){if(vid.currentTime<0.3)skip.classList.add('on')},6000)}
   vid.addEventListener('error',function(){skip.classList.add('on')});
-  armFallback();
-  var pp=vid.play();if(pp&&pp.catch)pp.catch(function(){big.style.display='block'});
+  d.getElementById('watch').addEventListener('click',function(){openIntro()});
   d.getElementById('replay').addEventListener('click',function(){openIntro()});
 
   // zones
