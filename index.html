@@ -3,316 +3,437 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Same Mask, Three Truths</title>
-<meta name="description" content="One opera mask. Three tables. How much is it worth?">
-<meta name="theme-color" content="#111111">
+<title>Same Mask, Three Truths · 网站架子 v3</title>
 <style>
+/* ---------- palette: every colour is taken from the film ---------- */
 :root{
-  --ink:#111; --paper:#f4f0e6; --gold:#d4a84b; --red:#d52b2b;
-  --serif: "Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
-  --sans: -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --ink:#17120e;        /* 墨：开场、正文黑 */
+  --lacquer:#10201a;    /* 漆绿：圣物区，来自脸谱的绿 */
+  --glow:#d8bd8a;       /* 暖光：来自脸谱的米黄，不引入新金色 */
+  --archive:#c9cbcc;    /* 档案灰：标本区，来自影片灰底 */
+  --stamp:#b8402e;      /* 章红：脸谱的红，印章与价签 */
+  --paper:#e9d2ae;      /* 宣纸：纪念品区，来自影片的信纸和邮票 */
+  --brick:#b94e3a;      /* 砖红：地图 */
+
+  --serif:Georgia,"Songti SC","Noto Serif CJK SC","Source Han Serif SC",STSong,serif;
+  --type:"Courier New",Courier,"PingFang SC","Noto Sans CJK SC",monospace;
+  --hand:"Bradley Hand","Segoe Print",Noteworthy,"Kaiti SC",STKaiti,KaiTi,cursive;
+
+  --bg:var(--ink); --fg:#efe3c8; --accent:var(--glow);
+  --stage:62svh;            /* 固定舞台高度，随区变化 */
 }
-*{ box-sizing:border-box; margin:0; padding:0; }
-html{ -webkit-text-size-adjust:100%; }
-body{ background:var(--paper); color:var(--ink); font-family:var(--sans); line-height:1.55; }
-body.locked{ overflow:hidden; height:100vh; }
+body[data-zone="sacred"]  {--bg:var(--lacquer);--fg:#efe3c8;--accent:var(--glow);--stage:40svh}
+body[data-zone="specimen"]{--bg:var(--archive);--fg:#1d1c1b;--accent:var(--stamp);--stage:40svh}
+body[data-zone="souvenir"]{--bg:var(--paper);--fg:#2a1d14;--accent:var(--brick);--stage:40svh}
+body[data-zone="read"]    {--bg:var(--ink);--fg:#efe3c8;--accent:var(--glow);--stage:27svh}
+body[data-zone="free"]    {--bg:var(--ink);--fg:#efe3c8;--accent:var(--glow);--stage:15svh}
 
-/* ---------- INTRO ---------- */
-#intro{
-  position:fixed; inset:0; z-index:50; overflow:hidden;
-  background:#000; color:#fff;
-  transition:background 1s ease, transform .9s cubic-bezier(.7,0,.2,1);
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  background:var(--bg);color:var(--fg);font-family:var(--serif);
+  font-size:17px;line-height:1.7;
+  transition:background-color .8s ease,color .8s ease;
+  padding-bottom:env(safe-area-inset-bottom);
 }
-#intro.done{ transform:translateY(-100%); pointer-events:none; }
-#intro[data-s="1"]{ background:#000; }
-#intro[data-s="2"]{ background:#fff; color:#111; }
-#intro[data-s="3"]{ background:var(--red); color:#fff; }
-#intro[data-s="4"],#intro[data-s="5"],#intro[data-s="6"]{ background:#111; color:#fff; }
+html[lang="en"] [lang="zh"], html[lang="zh"] [lang="en"]{display:none}
+html[lang="zh"] body{line-height:1.85;letter-spacing:.02em}
 
-.glow{ position:absolute; inset:0; opacity:0; transition:opacity 1.2s ease;
-  background:radial-gradient(ellipse 60% 52% at 50% 46%, rgba(255,196,92,.55) 0%, rgba(255,170,60,.16) 50%, rgba(0,0,0,0) 74%); }
-#intro[data-s="1"] .glow{ opacity:1; }
+/* ---------- top bar ---------- */
+.bar{position:fixed;z-index:30;top:0;left:0;right:0;display:flex;justify-content:flex-end;
+  padding:calc(env(safe-area-inset-top) + 10px) 16px 0}
+.lang{display:flex;gap:2px;font:14px/1 var(--type);border:1px solid currentColor;border-radius:99px;padding:3px;opacity:.85}
+.lang button{all:unset;cursor:pointer;padding:7px 12px;border-radius:99px}
+html[lang="en"] .lang [data-l="en"], html[lang="zh"] .lang [data-l="zh"]{background:var(--fg);color:var(--bg)}
+.lang button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
-.stage{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; flex-direction:column;
-  transition:opacity .8s ease, transform .8s ease; }
-#intro[data-s="4"] .stage,#intro[data-s="5"] .stage,#intro[data-s="6"] .stage{ opacity:0; transform:scale(.9); }
+/* ---------- the stage: the mask never changes, the room does ---------- */
+.stage{position:fixed;z-index:20;top:0;left:0;right:0;height:var(--stage);
+  background:var(--bg);display:grid;place-items:center;overflow:hidden;
+  transition:height .8s cubic-bezier(.6,0,.2,1),background-color .8s ease}
+.stage::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:28px;
+  background:linear-gradient(to bottom,transparent,var(--bg));transform:translateY(100%);pointer-events:none}
+.mask{position:relative;z-index:2;height:calc(var(--stage) * .78);width:auto;
+  margin-top:max(24px,env(safe-area-inset-top));
+  transition:height .8s cubic-bezier(.6,0,.2,1);filter:drop-shadow(0 10px 18px rgba(0,0,0,.35))}
+.deco{position:absolute;inset:0;opacity:0;transition:opacity .8s ease;pointer-events:none}
 
-.mask{ width:min(54vw,260px); height:auto; overflow:visible;
-  --face:#1a1a1a; --line:var(--gold); --accent:var(--gold); --brow:var(--gold); --eye:var(--gold);
-  transition:transform 1.2s ease; }
-.mask *{ transition:fill .9s ease, stroke .9s ease; }
-#intro[data-s="1"] .mask{ transform:scale(1.04); }
-#intro[data-s="2"] .mask{ --face:#fff; --line:#111; --accent:#fff; --brow:none; --eye:#fff; }
-#intro[data-s="3"] .mask{ --face:#f6f1e6; --line:#111; --accent:#f2b705; --brow:#111; --eye:#111; }
+/* 光 light */
+.spot{background:radial-gradient(60% 70% at 50% 42%,rgba(216,189,138,.55),rgba(216,189,138,.12) 55%,transparent 75%)}
+body[data-zone="sacred"] .spot{opacity:1}
+/* 标签 label */
+.grid{background-image:linear-gradient(#b4b7b9 1px,transparent 1px),linear-gradient(90deg,#b4b7b9 1px,transparent 1px);background-size:26px 26px}
+body[data-zone="specimen"] .grid{opacity:.55}
+.tagcard{position:absolute;z-index:3;right:14px;bottom:12px;max-width:44%;background:#f3f2ee;color:#1d1c1b;
+  font:11px/1.45 var(--type);padding:8px 10px;border:1px solid #8a8d8f;box-shadow:2px 3px 0 rgba(0,0,0,.15);
+  opacity:0;transform:translateY(8px);transition:opacity .8s ease .2s,transform .8s ease .2s}
+body[data-zone="specimen"] .tagcard{opacity:1;transform:none}
+.stamp{position:absolute;z-index:3;left:12px;bottom:18px;color:var(--stamp);border:2px solid var(--stamp);
+  font:700 13px/1 var(--type);letter-spacing:.12em;padding:6px 8px;transform:rotate(-8deg);opacity:0;transition:opacity .8s ease .3s}
+body[data-zone="specimen"] .stamp{opacity:.9}
+/* 框 frame */
+.frame{inset:10px;border:2px dashed var(--brick);border-radius:4px}
+body[data-zone="souvenir"] .frame{opacity:.8}
+.price{position:absolute;z-index:3;right:20px;top:calc(env(safe-area-inset-top) + 56px);width:62px;height:62px;border-radius:50%;
+  background:var(--stamp);color:#f7ead0;display:grid;place-items:center;font:700 17px/1 var(--type);
+  transform:rotate(12deg) scale(.6);opacity:0;transition:opacity .6s ease .3s,transform .6s cubic-bezier(.3,1.5,.5,1) .3s}
+body[data-zone="souvenir"] .price{opacity:1;transform:rotate(12deg)}
 
-.tag{ margin-top:22px; padding:10px 14px; background:#fff; color:#111; font-family:var(--serif);
-  transform:rotate(-3deg) translateY(12px); opacity:0; transition:opacity .6s ease .5s, transform .6s ease .5s;
-  box-shadow:0 2px 8px rgba(0,0,0,.3); text-align:center; line-height:1.25; }
-.tag b{ display:block; font-size:22px; }
-.tag span{ font-size:12px; letter-spacing:.04em; }
-#intro[data-s="3"] .tag{ opacity:1; transform:rotate(-3deg) translateY(0); }
+/* ---------- reading column ---------- */
+main{position:relative;z-index:10;padding-top:calc(62svh + 8px)}
+section{padding:36px 22px 44px;max-width:34rem;margin:0 auto}
+section + section{margin-top:12svh}
+h1{font-weight:400;font-size:clamp(34px,10.5vw,46px);line-height:1.12;letter-spacing:-.01em}
+html[lang="zh"] h1{letter-spacing:.04em;line-height:1.25}
+h2{font-weight:400;font-size:30px;line-height:1.2;margin-bottom:14px}
+h3{font-weight:700;font-size:18px;line-height:1.4;margin:30px 0 6px}
+p + p{margin-top:.9em}
+.lead{font-size:19px;opacity:.9;margin-top:16px}
+.hint{margin-top:26px;font:14px var(--type);opacity:.65}
+.note{font:13px/1.55 var(--type);opacity:.7;margin-top:10px}
+em{font-style:normal;color:var(--accent)}
 
-.cap{ position:absolute; left:0; right:0; bottom:16%; text-align:center; font-size:11px; letter-spacing:.28em;
-  text-transform:uppercase; font-weight:600; padding:0 24px; transition:opacity .5s ease; min-height:1.5em; }
+/* zone voices */
+#sacred{font-family:var(--serif)}
+#specimen{font-family:var(--type);font-size:15.5px;line-height:1.75}
+#specimen h2{font-family:var(--type);font-weight:700;letter-spacing:-.01em}
+#souvenir{font-family:var(--hand);font-size:21px;line-height:1.6}
+html[lang="zh"] #souvenir{font-size:20px}
 
-.tri{ position:absolute; inset:0; display:flex; opacity:0; transition:opacity .9s ease; pointer-events:none; }
-#intro[data-s="4"] .tri{ opacity:1; }
-#intro[data-s="5"] .tri,#intro[data-s="6"] .tri{ opacity:.25; }
-.tri > div{ flex:1; display:flex; align-items:center; justify-content:center; }
-.tri .a{ background:#111; } .tri .b{ background:#fff; } .tri .c{ background:var(--red); }
-.tri .mask{ width:min(26vw,120px); }
-.tri .a .mask{ --face:#1a1a1a; --line:var(--gold); --accent:var(--gold); --brow:var(--gold); --eye:var(--gold); }
-.tri .b .mask{ --face:#fff; --line:#111; --accent:#fff; --brow:none; --eye:#fff; }
-.tri .c .mask{ --face:#f6f1e6; --line:#111; --accent:#f2b705; --brow:#111; --eye:#111; }
+/* background-intro blocks */
+.photo{margin-top:22px;border:1.5px dashed currentColor;border-radius:4px;aspect-ratio:4/3;display:grid;place-items:center;
+  text-align:center;padding:16px;font:14px/1.5 var(--type);opacity:.6}
+.rule{border:0;border-top:1px solid currentColor;opacity:.25;margin:34px 0}
 
-.title{ position:absolute; left:0; right:0; top:50%; transform:translateY(-50%); text-align:center; padding:0 20px;
-  opacity:0; transition:opacity .8s ease; pointer-events:none; }
-.title h1{ font-family:var(--serif); font-size:clamp(34px,10vw,64px); line-height:1.05; text-shadow:0 2px 18px rgba(0,0,0,.65); }
-.title h1 i{ font-weight:400; }
-.title p{ margin-top:14px; font-family:var(--serif); font-style:italic; font-size:clamp(18px,5vw,26px); text-shadow:0 2px 14px rgba(0,0,0,.7); }
-#intro[data-s="5"] .title.t5{ opacity:1; }
-#intro[data-s="6"] .title.t6{ opacity:1; }
-#intro[data-s="6"] .title.t5{ opacity:0; }
+/* film */
+.film{margin-top:18px;position:relative}
+.film video{display:block;width:100%;aspect-ratio:9/16;max-height:72svh;object-fit:cover;background:#000;border-radius:4px}
+.slot{margin-top:18px;aspect-ratio:9/16;max-height:60svh;border:1.5px dashed currentColor;border-radius:4px;display:grid;place-items:center;
+  text-align:center;padding:16px;font:14px/1.5 var(--type);opacity:.6}
 
-.skip{ position:absolute; right:16px; top:calc(14px + env(safe-area-inset-top)); z-index:3;
-  font:600 11px var(--sans); letter-spacing:.18em; text-transform:uppercase; color:inherit; background:rgba(128,128,128,.25);
-  border:1px solid currentColor; border-radius:999px; padding:9px 14px; cursor:pointer; }
-.bar{ position:absolute; left:0; bottom:0; height:3px; background:currentColor; opacity:.7; width:0; }
+/* letter + vote */
+.letter{font-family:var(--hand);font-size:22px;line-height:1.55;background:#e8d2b0;color:#2a1d14;padding:26px 24px;border-radius:3px;
+  box-shadow:0 14px 30px rgba(0,0,0,.35);transform:rotate(-.6deg)}
+.vote{display:grid;gap:10px;margin-top:24px}
+.vote a{display:block;text-align:center;font:16px/1 var(--type);padding:16px;border:1.5px solid currentColor;border-radius:3px;color:inherit;text-decoration:none}
+.vote a[aria-disabled="true"]{opacity:.45;pointer-events:none}
+.vote a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.credits{font:13px/1.7 var(--type);opacity:.6;padding-bottom:12svh}
 
-/* ---------- CONTENT ---------- */
-main{ max-width:640px; margin:0 auto; padding:0 22px 90px; }
-.kicker{ font-size:11px; letter-spacing:.24em; text-transform:uppercase; font-weight:600; margin-bottom:10px; }
-section{ padding:56px 0 8px; }
-h2{ font-family:var(--serif); font-size:clamp(28px,7.5vw,40px); line-height:1.1; margin-bottom:16px; }
-p{ margin-bottom:14px; font-size:17px; }
-.lead{ font-family:var(--serif); font-size:clamp(22px,6vw,28px); line-height:1.3; }
-.hero{ padding-top:64px; }
-.hero .big{ font-family:var(--serif); font-size:clamp(40px,12vw,68px); line-height:1.02; }
-.hero .big i{ font-weight:400; }
-hr.rule{ border:0; border-top:2px solid var(--ink); margin:38px 0 0; }
 
-.cards{ display:grid; gap:14px; margin-top:20px; }
-.card{ padding:20px 20px 18px; border-radius:2px; }
-.card h3{ font-family:var(--serif); font-size:24px; margin-bottom:6px; }
-.card dl{ display:grid; grid-template-columns:86px 1fr; row-gap:5px; font-size:14px; margin-top:10px; }
-.card dt{ font-size:10px; letter-spacing:.16em; text-transform:uppercase; font-weight:700; padding-top:3px; opacity:.8; }
-.card.sacred{ background:#111; color:#eee; } .card.sacred h3{ color:var(--gold); }
-.card.specimen{ background:#fff; border:1px solid #111; }
-.card.souvenir{ background:var(--red); color:#fff; }
+/* ---------- opener film ---------- */
+#intro{position:fixed;inset:0;z-index:100;background:#000;display:grid;place-items:center;transition:opacity .7s ease}
+#intro.gone{opacity:0;pointer-events:none}
+#intro video{width:100%;height:100%;object-fit:contain;background:#000}
+@media (max-aspect-ratio:3/5){#intro video{object-fit:cover}}
+#intro button{all:unset;cursor:pointer;color:#efe3c8;font:15px/1 var(--type);position:absolute;
+  background:rgba(0,0,0,.45);border:1px solid rgba(239,227,200,.6);border-radius:99px;padding:11px 16px}
+#intro button:focus-visible{outline:2px solid var(--glow);outline-offset:3px}
+#intro #skip{top:calc(env(safe-area-inset-top) + 14px);right:16px;opacity:0;pointer-events:none;transition:opacity .5s ease}
+#intro #skip.on{opacity:1;pointer-events:auto}
+#intro #snd{right:16px;bottom:calc(env(safe-area-inset-bottom) + 18px);width:46px;height:46px;padding:0!important;display:grid;place-items:center}
+#intro #snd svg{width:22px;height:22px;stroke:#efe3c8;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#intro #snd .wave{display:none}
+#intro #snd.on .wave{display:inline}
+#intro #snd.on .slash{display:none}
+#intro #bigplay{display:none;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 26px!important;font-size:18px!important}
+body.intro-open{overflow:hidden}
+.replay{all:unset;cursor:pointer;font:14px var(--type);text-decoration:underline;opacity:.7}
+.replay:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 
-.layers{ list-style:none; counter-reset:l; margin-top:18px; }
-.layers li{ counter-increment:l; display:flex; gap:16px; padding:18px 0; border-top:1px solid #111; }
-.layers li:last-child{ border-bottom:1px solid #111; }
-.layers li:before{ content:counter(l); font-family:var(--serif); font-size:34px; line-height:1; width:24px; flex:none; }
-.layers b{ display:block; font-size:12px; letter-spacing:.14em; text-transform:uppercase; margin-bottom:3px; }
-.layers span{ font-size:16px; }
+/* behind the scenes */
+.clip{aspect-ratio:9/16;max-height:60svh;margin:16px auto 0;width:min(100%,300px);border:1.5px dashed currentColor;border-radius:4px;display:grid;place-items:center;text-align:center;padding:16px;font:14px/1.5 var(--type);opacity:.6}
+.bts{display:block;width:100%;aspect-ratio:16/9;margin:16px 0 0;background:#000;border-radius:4px;object-fit:contain}
+.rub{margin:22px auto 0;max-width:300px}
+.rub img{display:block;width:100%;height:auto;border-radius:3px}
+.rub figcaption{font:12px/1.55 var(--type);opacity:.65;margin-top:10px}
+.cards{display:grid;gap:14px;margin-top:26px}
+.card{border-left:3px solid var(--glow);padding:2px 0 2px 16px}
+.close{margin-top:28px}
+.names{text-align:center;font-size:22px;line-height:1.4;margin-top:6px}
+.fine{text-align:center;font:13px/1.7 var(--type);opacity:.6;padding-bottom:12svh;margin-top:10px}
 
-.vote{ margin-top:22px; background:#111; color:#fff; padding:28px 22px; }
-.vote h2{ color:var(--gold); }
-.vote ul{ margin:0 0 20px 18px; font-size:16px; }
-.btn{ display:inline-block; background:var(--gold); color:#111; text-decoration:none; font-weight:700; letter-spacing:.06em;
-  padding:14px 22px; border-radius:2px; font-size:15px; }
-.btn.off{ background:#444; color:#bbb; pointer-events:none; }
-.btn.ghost{ background:transparent; color:inherit; border:1.5px solid currentColor; }
-.links{ display:flex; flex-wrap:wrap; gap:12px; margin-top:6px; }
+/* ---------- vote sheet ---------- */
+#sheet-wrap{position:fixed;inset:0;z-index:90;display:none}
+#sheet-wrap.open{display:block}
+.backdrop{position:absolute;inset:0;background:rgba(10,6,3,.72);opacity:0;transition:opacity .35s ease}
+.sheet{--fg:#2a1d14;--bg:#e8d2b0;--accent:#b8402e;
+  position:absolute;left:50%;bottom:0;width:min(100%,34rem);max-height:94svh;overflow-y:auto;overscroll-behavior:contain;
+  transform:translate(-50%,100%);transition:transform .45s cubic-bezier(.2,.8,.2,1);
+  background:var(--bg);color:var(--fg);font-family:var(--serif);font-size:17px;line-height:1.55;
+  border-radius:14px 14px 0 0;padding:22px 22px calc(26px + env(safe-area-inset-bottom));
+  box-shadow:0 -14px 40px rgba(0,0,0,.45)}
+#sheet-wrap.show .backdrop{opacity:1}
+#sheet-wrap.show .sheet{transform:translate(-50%,0)}
+.sheet-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:12px}
+.sheet .lang{border-color:var(--fg)}
+.sheet .x{all:unset;cursor:pointer;font:26px/1 var(--type);padding:6px 10px;border-radius:6px}
+.sheet .x:focus-visible,.sheet button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sheet h2{font-size:27px;margin:8px 0 4px}
+.sheet .sub{font:14px var(--type);opacity:.7;margin-bottom:6px}
+.q{border:0;padding:0;margin:22px 0 0}
+.q legend,.q .ql{font-weight:700;font-size:17px;line-height:1.45;padding:0;margin-bottom:10px;display:block}
+.opts{display:grid;gap:8px}
+.opt{position:relative;display:block;cursor:pointer}
+.opt input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.opt > span{display:flex;align-items:center;gap:12px;min-height:48px;padding:10px 14px;border:1.5px solid rgba(42,29,20,.4);border-radius:4px;background:rgba(255,255,255,.18);transition:background .2s,border-color .2s,color .2s}
+.opt > span::before{content:"";flex:none;width:18px;height:18px;border:1.5px solid currentColor;border-radius:50%}
+.opt input[type=checkbox] + span::before{border-radius:3px}
+.opt input:checked + span{background:var(--accent);border-color:var(--accent);color:#f7ead0}
+.opt input:checked + span::before{background:#f7ead0;box-shadow:inset 0 0 0 4px var(--accent)}
+.opt input:focus-visible + span{outline:2px solid var(--fg);outline-offset:2px}
+.sheet textarea,.sheet input[type=text]{width:100%;font:18px/1.5 var(--hand);color:var(--fg);background:rgba(255,255,255,.28);border:1.5px solid rgba(42,29,20,.4);border-radius:4px;padding:12px 14px;resize:vertical}
+.sheet textarea{min-height:150px}
+.sheet textarea:focus,.sheet input[type=text]:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+.err{display:none;color:var(--accent);font:13px var(--type);margin-top:6px}
+.q.bad .err{display:block}
+.q.bad .opt > span,.q.bad input[type=text]{border-color:var(--accent)}
+.send{all:unset;cursor:pointer;display:block;width:100%;box-sizing:border-box;text-align:center;margin-top:26px;padding:16px;background:var(--accent);color:#f7ead0;border-radius:4px;font:16px/1 var(--type)}
+.send[disabled]{opacity:.5;cursor:default}
+.thanks{display:none;text-align:center;padding:30px 0 10px}
+.thanks .stampbox{display:inline-block;color:var(--accent);border:3px solid var(--accent);font:700 22px/1 var(--type);letter-spacing:.14em;padding:12px 16px;transform:rotate(-7deg);margin-bottom:22px}
+.sheet.done form{display:none}
+.sheet.done .thanks{display:block}
+.sheet.done h2,.sheet.done .sub{display:none}
+.prevnote{font:12px var(--type);opacity:.6;margin-top:12px}
+#vote-open{all:unset;cursor:pointer;display:block;text-align:center;font:16px/1 var(--type);padding:16px;border:1.5px solid currentColor;border-radius:3px;margin-top:24px}
+#vote-open:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#vote-open[disabled]{opacity:.45;cursor:default}
+body.sheet-open{overflow:hidden}
 
-.kw{ margin-top:30px; font-size:14px; }
-.kw b{ display:block; font-size:10px; letter-spacing:.22em; text-transform:uppercase; margin-bottom:4px; }
-footer{ margin-top:46px; padding-top:18px; border-top:2px solid #111; font-size:13px; }
-footer em{ display:block; margin-top:10px; font-size:12px; opacity:.8; }
-
-.replay{ position:fixed; right:14px; bottom:calc(14px + env(safe-area-inset-bottom)); z-index:20;
-  font:600 11px var(--sans); letter-spacing:.16em; text-transform:uppercase; color:#fff; background:#111;
-  border:0; border-radius:999px; padding:11px 16px; cursor:pointer; box-shadow:0 2px 10px rgba(0,0,0,.35); }
-
-.reveal{ opacity:0; transform:translateY(18px); transition:opacity .7s ease, transform .7s ease; }
-.reveal.in{ opacity:1; transform:none; }
-
-@media (prefers-reduced-motion: reduce){
-  #intro{ display:none; }
-  .reveal{ opacity:1; transform:none; transition:none; }
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important}
 }
 </style>
 </head>
-<body class="locked">
-
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="m" viewBox="0 0 120 160">
-    <path d="M60 4 C 98 4 116 40 114 84 C 112 124 88 156 60 156 C 32 156 8 124 6 84 C 4 40 22 4 60 4 Z" fill="var(--face)" stroke="var(--line)" stroke-width="3"/>
-    <path d="M60 18 L68 34 L60 50 L52 34 Z" fill="var(--accent)" stroke="var(--line)" stroke-width="2"/>
-    <path d="M18 62 C 28 44 46 46 54 58 C 44 54 30 54 18 62 Z" fill="var(--brow)" stroke="var(--line)" stroke-width="2"/>
-    <path d="M102 62 C 92 44 74 46 66 58 C 76 54 90 54 102 62 Z" fill="var(--brow)" stroke="var(--line)" stroke-width="2"/>
-    <ellipse cx="38" cy="76" rx="9" ry="5" fill="none" stroke="var(--eye)" stroke-width="2.5"/>
-    <ellipse cx="82" cy="76" rx="9" ry="5" fill="none" stroke="var(--eye)" stroke-width="2.5"/>
-    <path d="M60 60 L60 100" stroke="var(--line)" stroke-width="2.5" fill="none"/>
-    <circle cx="26" cy="102" r="6" fill="var(--accent)" stroke="var(--line)" stroke-width="2"/>
-    <circle cx="94" cy="102" r="6" fill="var(--accent)" stroke="var(--line)" stroke-width="2"/>
-    <path d="M40 120 C 52 132 68 132 80 120" stroke="var(--line)" stroke-width="3" fill="none" stroke-linecap="round"/>
-  </symbol>
-</svg>
-
-<div id="intro" data-s="0" role="img" aria-label="Animation: one opera mask shown on a black, a white and a red table">
-  <div class="glow"></div>
-  <div class="stage">
-    <svg class="mask" viewBox="0 0 120 160"><use href="#m"/></svg>
-    <div class="tag"><b>¥15</b><span>3 for ¥40 · great gift!</span></div>
-  </div>
-  <div class="cap" id="cap"></div>
-  <div class="tri">
-    <div class="a"><svg class="mask" viewBox="0 0 120 160"><use href="#m"/></svg></div>
-    <div class="b"><svg class="mask" viewBox="0 0 120 160"><use href="#m"/></svg></div>
-    <div class="c"><svg class="mask" viewBox="0 0 120 160"><use href="#m"/></svg></div>
-  </div>
-  <div class="title t5"><h1>Same mask.<br><i>Three truths.</i></h1></div>
-  <div class="title t6"><p>How much is it worth?</p></div>
-  <button class="skip" id="skip" type="button">Skip</button>
-  <div class="bar" id="bar"></div>
+<body data-zone="open" class="intro-open">
+<div id="intro" role="dialog" aria-label="Opening film">
+  <video id="introvid" muted playsinline autoplay preload="auto" poster="poster.jpg" src="film.mp4"></video>
+  <button id="skip" type="button">Skip / 跳过</button>
+  <button id="snd" type="button" aria-label="Sound on or off">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="slash" d="M17 9l5 6M22 9l-5 6"/></svg>
+  </button>
+  <button id="bigplay" type="button">Play film / 播放影片</button>
 </div>
 
-<main id="top">
-  <section class="hero reveal">
-    <div class="kicker">An experiment in display</div>
-    <div class="big">Same Mask,<br><i>Three</i> Truths</div>
-    <hr class="rule">
+
+<header class="bar"><div class="lang" role="group" aria-label="Language">
+  <button data-l="en" type="button">EN</button><button data-l="zh" type="button">中</button>
+</div></header>
+
+<div class="stage" aria-hidden="false">
+  <div class="deco spot"></div>
+  <div class="deco grid"></div>
+  <div class="deco frame"></div>
+  <img class="mask" src="mask.webp" alt="Peking opera face mask of Zhou Cang: green forehead, red nose line, black and cream brows" width="518" height="920">
+  <div class="tagcard"><span lang="en">No. 0417<br>Opera face mask, painted<br>Beijing → Samarkand</span><span lang="zh">编号 0417<br>京剧脸谱，彩绘<br>北京 → 撒马尔罕</span></div>
+  <div class="stamp">SPECIMEN</div>
+  <div class="price">¥15</div>
+</div>
+
+<main>
+  <!-- 开场 -->
+  <section id="open" data-zone="open">
+    <h1><span lang="en">Same Mask,<br>Three Truths</span><span lang="zh">同一张脸谱，<br>三种真相</span></h1>
+    
   </section>
 
-  <section class="reveal">
-    <p class="lead">Value isn’t in the object. It’s in the arrangement around it.</p>
-    <p>Three tables. One mask. The light, the height, the cloth and the label change. The mask does not.</p>
+  <!-- 背景介绍 -->
+  <section id="who" data-zone="read">
+    <h2><span lang="en">Meet the face</span><span lang="zh">认识这张脸</span></h2>
+
+    <p><span lang="en">This is Zhou Cang.</span><span lang="zh">这是周仓。</span></p>
+
+    <h3><span lang="en">Who is Zhou Cang?</span><span lang="zh">周仓是谁？</span></h3>
+    <p><span lang="en">A strongman from the 14th-century novel <i>Romance of the Three Kingdoms</i>: dark-faced, bearded, the attendant who carries Guan Yu’s great blade. He is not in the history books of the period. Stories about him were already told before the novel, and temples to Guan Yu usually put him at the god’s side. In the story he does not outlive his lord.</span><span lang="zh">他是十四世纪小说《三国演义》里的猛汉：黑脸、虬髯，替关羽扛着那把大刀。当时的正史里并没有他。小说成书之前，民间就在讲他的故事；各地关帝庙里，他通常站在关羽身边。故事里，主公不在了，他也不独活。</span></p>
+    <figure class="rub">
+      <img src="zhoucang.jpg" width="850" height="1500" loading="lazy" alt="Stone rubbing: Guan Yu on the left, and Zhou Cang on the right carrying Guan Yu’s long curved blade">
+      <figcaption><span lang="en">Guan Yu (left) and Zhou Cang (right), who carries Guan Yu’s Green Dragon Crescent Blade. Rubbing of a 1574 stele. Philadelphia Museum of Art, gift of Major General and Mrs. William Crozier, 1944. Public domain.</span><span lang="zh">关羽（左）与周仓（右），周仓扶着关羽的青龙偃月刀。1574 年石碑拓片，费城艺术博物馆藏（Major General and Mrs. William Crozier 捐赠，1944）。公有领域。</span></figcaption>
+    </figure>
+
+    <h3><span lang="en">Why him?</span><span lang="zh">为什么是他？</span></h3>
+    <p><span lang="en">He is not a hero, and in his own story he is not the lead. We chose him because nobody looks at him with expectations already in mind: he has no fame to carry, and no one stops to think about the story behind him.</span><span lang="zh">他不是英雄，在自己的故事里也不是主角。我们选他，正是因为没有人会带着心理预设去看他：他没有名气的负担，大家也不会去想他背后的故事。</span></p>
+    <p><span lang="en">Here he is no longer a character. He has been abstracted into a face, one object in our study.</span><span lang="zh">在这里，他已经不再是一个角色，而是被抽象成了一张脸谱，成为我们这场研究里的一件物件。</span></p>
+
+    <h3><span lang="en">Peking Opera and Painted Face</span><span lang="zh">京剧和脸谱</span></h3>
+    <p><span lang="en">Peking opera took shape after 1790. Legend has it that Anhui troupes came to Beijing to celebrate the Qianlong emperor’s 80th birthday; in the years that followed the four great Anhui troupes arrived one after another and blended with regional operas into what became Peking opera. In 2010 UNESCO inscribed it on the Representative List of the Intangible Cultural Heritage of Humanity. On its stage a painted face is a code: red for courage and loyalty, black for uprightness, white for treachery, green or blue for outlaws of the greenwood. The painted face itself descends from masks.</span><span lang="zh">京剧成形于 1790 年之后。相传，徽班是为乾隆皇帝八十大寿祝寿而进京的；此后四大徽班陆续进京，与各地戏曲融合，逐渐形成京剧。2010 年，它列入联合国教科文组织《人类非物质文化遗产代表作名录》。在京剧里，脸上的颜色是一套密码：红是忠勇，黑是刚直，白是奸诈，绿和蓝是绿林好汉。而脸谱本身，是从面具演变来的。</span></p>
+
+    <h3><span lang="en">4,200 km west</span><span lang="zh">向西四千二百公里</span></h3>
+    <p><span lang="en">We carried this mask from Beijing to Samarkand. It is about 4,200 km in a straight line; the route in our film, through Urumqi and Khorgos, is about 4,600 km. Samarkand has long been a crossroads of the Silk Road. In 2001, Samarkand – Crossroad of Cultures was inscribed on UNESCO’s World Heritage List. A face travelled a long way with people who wanted to spread culture, and at every stop it was read as something different.</span><span lang="zh">我们带着这张脸谱，从北京到撒马尔罕……直线距离约 4200 公里；影片里的路线（经乌鲁木齐、霍尔果斯）约 4600 公里。撒马尔罕自古是丝绸之路的十字路口。2001 年，撒马尔罕——文化交汇之地——列入联合国教科文组织《世界遗产名录》。一张脸，跟着有心传播文化的人走了很远的路，每到一站，都被读成不同的意思。</span></p>
   </section>
 
-  <section class="reveal">
-    <div class="kicker">What changed, what didn’t</div>
-    <h2>Three tables</h2>
+  <!-- 区一：圣物（光） -->
+  <section id="sacred" data-zone="sacred">
+    <h2><span lang="en">The Sacred</span><span lang="zh">圣物</span></h2>
+    <p><span lang="en">Lit from above. No label, no frame.</span><span lang="zh">光从上面落下，没有标签，没有框。</span></p>
+    <p><span lang="en">No need for words. Just feel it, quietly.</span><span lang="zh">无需多言，请你静静地感受。</span></p>
+  </section>
+
+  <!-- 区二：标本（标签） -->
+  <section id="specimen" data-zone="specimen">
+    <h2><span lang="en">The Specimen</span><span lang="zh">标本</span></h2>
+    <p><span lang="en">A number, a label, a drawer.</span><span lang="zh">编号、标签、抽屉。</span></p>
+    <p><span lang="en">We, the people who do the research, tell you what it is, where it comes from, and the story behind it.</span><span lang="zh">我们这些做研究的人来告诉你它是什么、从哪来和它背后的故事。</span></p>
+  </section>
+
+  <!-- 区三：纪念品（框） -->
+  <section id="souvenir" data-zone="souvenir">
+    <h2><span lang="en">The Souvenir</span><span lang="zh">纪念品</span></h2>
+    <p><span lang="en">It has a price tag. You can pick it up, touch it, even pay to take it home.</span><span lang="zh">它有了价签。你可以拿起它、触摸它，甚至付钱带回家。</span></p>
+    <p><span lang="en">The moment you buy it, you become its next stop.</span><span lang="zh">买下它的那一刻，你成为了它的下一站。</span></p>
+  </section>
+
+  <!-- 投票 -->
+  <section id="vote" data-zone="free">
+    <h2><span lang="en">Tell us how it felt</span><span lang="zh">告诉我们你的感受</span></h2>
+    <p><span lang="en">One minute. No name. No email.</span><span lang="zh">一分钟，不用写名字，不用留邮箱。</span></p>
+    <button id="vote-open" type="button"><span lang="en">Answer</span><span lang="zh">去回答</span></button>
+    <p class="note" id="vote-note"><span lang="en">Open during the exhibition. It closes when the exhibition ends.</span><span lang="zh">展览期间开放，展览结束后关闭。</span></p>
+  </section>
+
+  <!-- 幕后与作业 -->
+  <section id="behind" data-zone="free">
+    <h2><span lang="en">Behind the scenes</span><span lang="zh">幕后</span></h2>
+    <video class="bts" controls playsinline preload="none" poster="behind-cover.jpg" src="behind.mp4" aria-label="Behind the scenes: setup day"></video>
+    
     <div class="cards">
-      <div class="card sacred">
-        <h3>The Sacred</h3>
-        <p style="font-size:15px;margin:0">Stand behind the line. Look from where you are.</p>
-        <dl><dt>Light</dt><dd>One warm spotlight</dd><dt>Height</dt><dd>Eye level, raised</dd><dt>Ground</dt><dd>Black cloth</dd><dt>Distance</dt><dd>50 cm, no crossing</dd><dt>Label</dt><dd>Three lines, gold on black</dd></dl>
-      </div>
-      <div class="card specimen">
-        <h3>The Specimen</h3>
-        <p style="font-size:15px;margin:0">Lean in. Read the label. Find the number.</p>
-        <dl><dt>Light</dt><dd>Even white</dd><dt>Height</dt><dd>Table</dd><dt>Ground</dt><dd>White cloth</dd><dt>Distance</dt><dd>30 cm</dd><dt>Label</dt><dd>Catalogue entry</dd></dl>
-      </div>
-      <div class="card souvenir">
-        <h3>The Souvenir</h3>
-        <p style="font-size:15px;margin:0">Pick it up. Check the price.</p>
-        <dl><dt>Light</dt><dd>Room light</dd><dt>Height</dt><dd>Low basket</dd><dt>Ground</dt><dd>Red cloth, small objects</dd><dt>Distance</dt><dd>Touchable</dd><dt>Label</dt><dd>Price tag</dd></dl>
-      </div>
+      <div class="card"><span lang="en">Introduction to Cultural Heritage: who decides what an object is worth? We let a shrine, a museum and a shop decide, one after another.</span><span lang="zh">Introduction to Cultural Heritage：谁来决定一件东西值多少？我们让神龛、博物馆和商店，依次来决定。</span></div>
+      <div class="card"><span lang="en">Exhibition Concept and Planning: how can a room change what people see? We changed three rooms and left the object alone.</span><span lang="zh">Exhibition Concept and Planning：一间展厅怎样改变人看到的东西？我们换了三个房间，没动那件东西。</span></div>
     </div>
-  </section>
-
-  <section class="reveal">
-    <div class="kicker">The idea</div>
-    <h2>Three layers</h2>
-    <ol class="layers">
-      <li><div><b>Feel it</b><span>You don’t need a theory. Walk the three tables and notice that the same mask feels different.</span></div></li>
-      <li><div><b>Who decides what it’s worth?</b><span>Sacred, specimen, souvenir. None of these values came with the mask. They were arranged around it.</span></div></li>
-      <li><div><b>You were framed too</b><span>You walked into a class exhibition. We, the curators, framed you the way the tables framed the mask.</span></div></li>
-    </ol>
-  </section>
-
-  <section class="reveal">
-    <div class="vote">
-      <div class="kicker">Your turn</div>
-      <h2>How much is it worth?</h2>
-      <ul>
-        <li>Which table would you save from a fire?</li>
-        <li>Guess the price we paid.</li>
-        <li>One line: what did you feel?</li>
-      </ul>
-      <div class="links">
-        <a id="voteBtn" class="btn off" href="#">Voting opens at the exhibition</a>
-      </div>
-    </div>
-  </section>
-
-  <section class="reveal">
-    <div class="kicker">More</div>
-    <h2>The thinking behind it</h2>
-    <p>Display, lighting, distance, labels and context are the tools of a museum. Here they are the whole exhibition.</p>
-    <div class="links">
-      <a class="btn ghost" href="https://verdant-castanet-002.notion.site/mask">Design notes</a>
-    </div>
-    <div class="kw"><b>Keywords</b>Museum effect · Provenance · Context · Display</div>
-    <footer>
-      <strong>Ma Shanshan</strong><br>
-      Cultural Heritage + Museum Exhibition<br>
-      Silk Road University, Samarkand · November 2026
-      <em>Labels in this exhibition are part of the experiment. They are not historical records.</em>
-    </footer>
+    
+    <hr class="rule">
+    <p class="names"><span lang="en">Ma Shanshan · Curators · Yu Jia</span><span lang="zh">马珊珊 · 策展人 · 于佳</span></p>
+    <p class="fine"><span lang="en">Master’s students in Museology<br>Silk Road International University of Tourism and Cultural Heritage, Samarkand</span><span lang="zh">撒马尔罕丝绸之路国际旅游与文化遗产大学<br>博物馆学专业研究生</span></p>
+    <p style="text-align:center;margin-top:-6vh;padding-bottom:10svh"><button class="replay" id="replay" type="button"><span lang="en">Replay the film</span><span lang="zh">重看影片</span></button></p>
   </section>
 </main>
 
-<button class="replay" id="replay" type="button" aria-label="Replay the opening animation">↻ Replay</button>
+
+<div id="sheet-wrap" aria-hidden="true">
+  <div class="backdrop" data-close></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" id="sheet">
+    <div class="sheet-top">
+      <div class="lang" role="group" aria-label="Language"><button data-l="en" type="button">EN</button><button data-l="zh" type="button">中</button></div>
+      <button class="x" type="button" data-close aria-label="Close / 关闭">×</button>
+    </div>
+    <h2 id="sheet-title"><span lang="en">Tell us how it felt</span><span lang="zh">告诉我们你的感受</span></h2>
+    <p class="sub"><span lang="en">One minute. No name. No email.</span><span lang="zh">一分钟，不用写名字，不用留邮箱。</span></p>
+    <form id="voteform" novalidate>
+      <fieldset class="q" data-req="1" data-key="e1111970371">
+        <legend><span lang="en">What changed how you see the mask the most?</span><span lang="zh">哪个设计最改变了你看这张脸谱的方式？</span></legend>
+        <div class="opts"><label class="opt"><input type="radio" name="e1111970371" value="The light / 光"><span><span lang="en">The light</span><span lang="zh">光</span></span></label><label class="opt"><input type="radio" name="e1111970371" value="The label / 标签"><span><span lang="en">The label</span><span lang="zh">标签</span></span></label><label class="opt"><input type="radio" name="e1111970371" value="The price tag / 价签"><span><span lang="en">The price tag</span><span lang="zh">价签</span></span></label><label class="opt"><input type="radio" name="e1111970371" value="The film / 影片"><span><span lang="en">The film</span><span lang="zh">影片</span></span></label><label class="opt"><input type="radio" name="e1111970371" value="Nothing / 都没有"><span><span lang="en">Nothing</span><span lang="zh">都没有</span></span></label></div>
+        <p class="err"><span lang="en">Please choose one.</span><span lang="zh">请选一个。</span></p>
+      </fieldset>
+      <fieldset class="q" data-req="1" data-key="e294500747">
+        <legend><span lang="en">Where should this mask be?</span><span lang="zh">这张脸谱应该放在哪里？</span></legend>
+        <div class="opts"><label class="opt"><input type="radio" name="e294500747" value="In a temple / 庙里"><span><span lang="en">In a temple</span><span lang="zh">庙里</span></span></label><label class="opt"><input type="radio" name="e294500747" value="In a museum / 博物馆"><span><span lang="en">In a museum</span><span lang="zh">博物馆</span></span></label><label class="opt"><input type="radio" name="e294500747" value="At home / 家里"><span><span lang="en">At home</span><span lang="zh">家里</span></span></label><label class="opt"><input type="radio" name="e294500747" value="It depends / 看情况"><span><span lang="en">It depends</span><span lang="zh">看情况</span></span></label></div>
+        <p class="err"><span lang="en">Please choose one.</span><span lang="zh">请选一个。</span></p>
+      </fieldset>
+      <div class="q">
+        <label class="ql" for="why"><span lang="en">Why? Share how it felt, in your own words.</span><span lang="zh">为什么？谈谈你的感受</span></label>
+        <textarea id="why" name="e979001937" rows="5"></textarea>
+      </div>
+      <div class="q" data-req="1" data-key="e2127171290">
+        <label class="ql" for="obj"><span lang="en">Think of an object that is special to you, but just “stuff” to other people. What is it? If you do not have one, write None.</span><span lang="zh">想一件对你很特别、在别人眼里只是“东西”的物件，它是什么？没有的话请写“无”。</span></label>
+        <input type="text" id="obj" name="e2127171290" autocomplete="off">
+        <p class="err"><span lang="en">Please write something, or “None”.</span><span lang="zh">请写一点，或者写“无”。</span></p>
+      </div>
+      <div class="q">
+        <div class="opts"><label class="opt"><input type="checkbox" name="e2146103291" value="Yes / 可以"><span><span lang="en">You can quote my answer in the class report. (No name.)</span><span lang="zh">可以匿名引用我的回答写进课程报告。</span></span></label></div>
+      </div>
+      <button class="send" type="submit" id="sendbtn"><span lang="en">Send</span><span lang="zh">提交</span></button>
+      <p class="prevnote" id="prevnote" hidden>Preview only: nothing is sent yet. / 预览：现在不会真的发送。</p>
+    </form>
+    <div class="thanks" role="status">
+      <div class="stampbox">RECEIVED</div>
+      <p><span lang="en">Thank you. Your answer is sent.</span><span lang="zh">谢谢你，已经收到了。</span></p>
+      <button class="send" type="button" data-close><span lang="en">Close</span><span lang="zh">关闭</span></button>
+    </div>
+  </div>
+</div>
 
 <script>
 (function(){
-  // Paste the Google Form link here when it exists. Until then the vote button stays off.
-  var VOTE_URL = "";
+  var d=document, h=d.documentElement;
+  // language: English first (the room), Chinese on tap
+  var l=(navigator.language||'en').slice(0,2)==='zh'?'zh':'en';
+  function setLang(x){h.lang=x;}
+  setLang(l);
+  d.querySelectorAll('.lang button').forEach(function(b){b.addEventListener('click',function(){setLang(b.dataset.l)})});
 
-  var intro = document.getElementById('intro');
-  var cap = document.getElementById('cap');
-  var bar = document.getElementById('bar');
-  var skip = document.getElementById('skip');
-  var replay = document.getElementById('replay');
-  var timers = [];
-  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  var vb = document.getElementById('voteBtn');
-  if (VOTE_URL){ vb.href = VOTE_URL; vb.textContent = 'Vote now'; vb.classList.remove('off'); }
 
-  function at(ms, fn){ timers.push(setTimeout(fn, ms)); }
-  function clearAll(){ timers.forEach(clearTimeout); timers = []; }
-  function scene(n, text){
-    intro.setAttribute('data-s', n);
-    cap.style.opacity = 0;
-    setTimeout(function(){ cap.textContent = text || ''; cap.style.opacity = text ? 1 : 0; }, 250);
-  }
 
-  var TOTAL = 10500;
-  function play(){
-    clearAll();
-    window.scrollTo(0,0);
-    document.body.classList.add('locked');
-    intro.classList.remove('done');
-    intro.style.display = '';
-    bar.style.transition = 'none'; bar.style.width = '0';
-    void bar.offsetWidth;
-    bar.style.transition = 'width ' + TOTAL + 'ms linear'; bar.style.width = '100%';
-    scene(0, '');
-    at(200,  function(){ scene(1, 'The Sacred'); });
-    at(2700, function(){ scene(2, 'The Specimen · No. 002'); });
-    at(5000, function(){ scene(3, 'The Souvenir'); });
-    at(7300, function(){ scene(4, ''); });
-    at(8000, function(){ scene(5, ''); });
-    at(9600, function(){ scene(6, ''); });
-    at(TOTAL, finish);
-  }
-  function finish(){
-    clearAll();
-    intro.classList.add('done');
-    document.body.classList.remove('locked');
-    window.scrollTo(0,0);
-    revealCheck();
-  }
+  // ---- vote sheet
+  // After the Google Form is published, paste its address here, ending in /formResponse. Empty = preview only.
+  var VOTE_ENDPOINT="https://docs.google.com/forms/d/e/1FAIpQLSfDtWJG3GLqyi3IbhZ5gEsm9vxC1GpPs4CHuKEw6TC-Dil8Lg/formResponse";
+  var VOTE_OPEN=true; // set to false when the exhibition ends: the button turns off
+  var wrap=d.getElementById('sheet-wrap'), sheet=d.getElementById('sheet'), vform=d.getElementById('voteform'),
+      vopen=d.getElementById('vote-open'), lastFocus=null;
+  if(!VOTE_ENDPOINT) d.getElementById('prevnote').hidden=false;
+  if(!VOTE_OPEN){vopen.disabled=true;}
+  
+  function openSheet(){lastFocus=d.activeElement;wrap.classList.add('open');wrap.setAttribute('aria-hidden','false');d.body.classList.add('sheet-open');
+    requestAnimationFrame(function(){requestAnimationFrame(function(){wrap.classList.add('show')})});
+    setTimeout(function(){var f=sheet.querySelector('.x');if(f)f.focus()},60);}
+  function closeSheet(){wrap.classList.remove('show');wrap.setAttribute('aria-hidden','true');d.body.classList.remove('sheet-open');
+    setTimeout(function(){wrap.classList.remove('open');if(lastFocus&&lastFocus.focus)lastFocus.focus()},400);}
+  
+  vopen.addEventListener('click',function(){if(VOTE_OPEN)openSheet()});
+  d.querySelectorAll('[data-close]').forEach(function(b){b.addEventListener('click',closeSheet)});
+  d.addEventListener('keydown',function(e){if(e.key==='Escape'&&wrap.classList.contains('open'))closeSheet()});
+  vform.addEventListener('input',function(e){var q=e.target.closest('[data-req]');if(q)q.classList.remove('bad')});
+  vform.addEventListener('change',function(e){var q=e.target.closest('[data-req]');if(q)q.classList.remove('bad')});
+  vform.addEventListener('submit',function(e){
+    e.preventDefault();
+    var ok=true;
+    vform.querySelectorAll('[data-req]').forEach(function(q){
+      var filled;
+      var radios=q.querySelectorAll('input[type=radio]');
+      if(radios.length){filled=!!q.querySelector('input[type=radio]:checked')}
+      else{var t=q.querySelector('input[type=text]');filled=!!(t&&t.value.trim())}
+      q.classList.toggle('bad',!filled); if(!filled)ok=false;
+    });
+    if(!ok){var b=vform.querySelector('.bad');if(b)b.scrollIntoView({behavior:'smooth',block:'center'});return}
+    var fd=new URLSearchParams();
+    var r1=vform.querySelector('input[name=e1111970371]:checked'), r2=vform.querySelector('input[name=e294500747]:checked');
+    fd.append('entry.211060731',r1.value);
+    fd.append('entry.244556439',r2.value);
+    var why=d.getElementById('why').value.trim(); if(why)fd.append('entry.657460815',why);
+    fd.append('entry.1772902664',d.getElementById('obj').value.trim());
+    var cc=vform.querySelector('input[name=e2146103291]:checked'); if(cc)fd.append('entry.1896263699',cc.value);
+    var btn=d.getElementById('sendbtn'); btn.disabled=true;
+    function done(){sheet.classList.add('done');sheet.scrollTop=0;btn.disabled=false}
+    // Google Forms accepts the post but does not answer across sites, so we cannot read the reply
+    fetch(VOTE_ENDPOINT,{method:'POST',mode:'no-cors',body:fd}).then(done).catch(function(){btn.disabled=false;var n=d.getElementById('prevnote');n.hidden=false;n.textContent='Could not send. Please try again, or open https://forms.gle/g4t1ery8YWfYzJEw5 / 没发出去，请再试一次，或打开 https://forms.gle/g4t1ery8YWfYzJEw5';});
+  });
 
-  skip.addEventListener('click', finish);
-  replay.addEventListener('click', play);
+  // ---- opener film
+  var intro=d.getElementById('intro'), vid=d.getElementById('introvid'),
+      skip=d.getElementById('skip'), snd=d.getElementById('snd'), big=d.getElementById('bigplay');
+  var SKIP_AT=15; // seconds: the map scene (about 10 s to 20 s) has run for five seconds by then
+  function closeIntro(){intro.classList.add('gone');d.body.classList.remove('intro-open');window.scrollTo(0,0);try{vid.pause()}catch(e){}}
+  function openIntro(){intro.classList.remove('gone');d.body.classList.add('intro-open');skip.classList.remove('on');vid.currentTime=0;vid.muted=true;snd.classList.remove('on');
+    var p=vid.play();if(p&&p.catch)p.catch(function(){big.style.display='block'});armFallback();}
+  vid.addEventListener('timeupdate',function(){if(vid.currentTime>=SKIP_AT)skip.classList.add('on')});
+  vid.addEventListener('ended',closeIntro);
+  skip.addEventListener('click',closeIntro);
+  snd.addEventListener('click',function(){vid.muted=!vid.muted;snd.classList.toggle('on',!vid.muted);if(vid.paused)vid.play().catch(function(){})});
+  big.addEventListener('click',function(){big.style.display='none';vid.play().catch(function(){})});
+  vid.addEventListener('playing',function(){big.style.display='none'});
+  // safety: if the film has not started after 6 s (slow network, autoplay blocked) let people in
+  var fb;function armFallback(){clearTimeout(fb);fb=setTimeout(function(){if(vid.currentTime<0.3)skip.classList.add('on')},6000)}
+  vid.addEventListener('error',function(){skip.classList.add('on')});
+  armFallback();
+  var pp=vid.play();if(pp&&pp.catch)pp.catch(function(){big.style.display='block'});
+  d.getElementById('replay').addEventListener('click',function(){openIntro()});
 
-  var io = ('IntersectionObserver' in window) ? new IntersectionObserver(function(es){
-    es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } });
-  }, {threshold:.12}) : null;
-  var items = document.querySelectorAll('.reveal');
-  function revealCheck(){
-    items.forEach(function(el){ if(io){ io.observe(el); } else { el.classList.add('in'); } });
-  }
-
-  var dbg = location.hash.match(/scene(\d)/);
-  if (dbg){ intro.style.transition='none'; scene(+dbg[1], ['','The Sacred','The Specimen · No. 002','The Souvenir','','',''][+dbg[1]]); return; }
-  if (reduce){ document.body.classList.remove('locked'); items.forEach(function(el){ el.classList.add('in'); }); }
-  else { play(); }
+  // zones
+  if(!('IntersectionObserver' in window))return;
+  var io=new IntersectionObserver(function(es){
+    es.forEach(function(e){ if(e.isIntersecting) d.body.dataset.zone=e.target.dataset.zone; });
+  },{rootMargin:'-45% 0px -40% 0px'});
+  d.querySelectorAll('section[data-zone]').forEach(function(s){io.observe(s)});
 })();
 </script>
 </body>
